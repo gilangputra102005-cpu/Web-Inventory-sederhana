@@ -1,0 +1,20 @@
+[
+  {
+    "kode": "001",
+    "nama": "Laptop",
+    "jumlah": 10,
+    "tanggal": "2026-01-03",
+    "supplier": "Cv Jaya abadi",
+    "ket": "ok",
+    "created_at": "2026-01-04T14:56:27.003449"
+  },
+  {
+    "kode": "002",
+    "nama": "Tv",
+    "jumlah": 6,
+    "tanggal": "2026-01-04",
+    "supplier": "Toko Gilang Sukses",
+    "ket": "ok",
+    "created_at": "2026-01-04T15:06:31.476189"
+  }
+]

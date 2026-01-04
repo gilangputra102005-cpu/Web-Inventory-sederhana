@@ -1,0 +1,79 @@
+[
+  {
+    "kode_barang": "001",
+    "nama_barang": "Laptop",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 19
+  },
+  {
+    "kode_barang": "002",
+    "nama_barang": "Tv",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 12
+  },
+  {
+    "kode_barang": "003",
+    "nama_barang": "Kulkas",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "004",
+    "nama_barang": "Handphone",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "005",
+    "nama_barang": "Kipas Angin",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "006",
+    "nama_barang": "Ac",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "007",
+    "nama_barang": "Mejikom",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "008",
+    "nama_barang": "Dispenser",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "009",
+    "nama_barang": "Pompa Galon",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "010",
+    "nama_barang": "Blender",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  },
+  {
+    "kode_barang": "011",
+    "nama_barang": "Lampu Led",
+    "kategori": "Elektronik",
+    "satuan": "Unit",
+    "stok": 0
+  }
+]

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Barang</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">INV</div>
+      <div class="brand-text"><strong>Inventory</strong> Barang</div>
+    </div>
+
+    <div class="profile">
+      <div class="avatar">👤</div>
+      <div>
+        <div class="name">Kelompok IV</div>
+        <div class="role">Inventory Manager</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <button class="menu-item active" data-view="dashboard">Dashboard</button>
+      <button class="menu-item" data-view="barang">Manajemen Barang</button>
+      <button class="menu-item" data-view="masuk">Barang Masuk</button>
+      <button class="menu-item" data-view="keluar">Barang Keluar</button>
+      <button class="menu-item" data-view="laporan">Laporan</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <small>© 2025 Kelompok IV</small>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOP BAR -->
+    <header class="top">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="top-right">
+        <input id="global-search" placeholder="Cari kode atau nama..."/>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view">
+        <div class="row cards">
+          <div class="card">
+            <div class="card-title">Total Jenis Barang</div>
+            <div class="card-value" id="stat-total-jenis">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Total Stok</div>
+            <div class="card-value" id="stat-total-stok">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Stok Terbanyak</div>
+            <div class="card-value" id="stat-max-stok">-</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Stok Paling Sedikit</div>
+            <div class="card-value" id="stat-min-stok">-</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Peringatan Stok Menipis</h3>
+            <label>Threshold
+              <input id="low-threshold" type="number" value="5" min="0">
+            </label>
+          </div>
+          <ul id="low-stock-list" class="list"></ul>
+        </div>
+      </section>
+
+      <!-- BARANG -->
+      <section id="view-barang" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Data Barang</h2></div>
+          <div class="panel-body split">
+            <form id="form-add-barang" class="form">
+              <h4>Tambah Barang</h4>
+              <label>Kode <input id="add-kode" required></label>
+              <label>Nama <input id="add-nama" required></label>
+              <label>Kategori <input id="add-kategori"></label>
+              <label>Satuan <input id="add-satuan" required></label>
+              <label>Stok Awal <input id="add-stok" type="number" value="0" min="0"></label>
+              <div class="form-actions">
+                <button type="submit" class="primary">Simpan</button>
+                <button type="reset">Reset</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <div class="table-head">
+                <h4>Daftar Barang</h4>
+                <button id="refresh-barang" type="button">Refresh</button>
+              </div>
+              <table id="table-barang" class="table">
+                <thead>
+                  <tr>
+                    <th>Kode</th><th>Nama</th><th>Kategori</th>
+                    <th>Satuan</th><th>Stok</th><th>Delete</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARANG MASUK -->
+      <section id="view-masuk" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Barang Masuk</h2></div>
+          <form id="form-masuk" class="form-inline">
+            <select id="masuk-kode" required></select>
+            <input id="masuk-jumlah" type="number" min="1" value="1" required>
+            <input id="masuk-supplier" placeholder="Supplier">
+            <input id="masuk-tanggal" type="date" required>
+            <input id="masuk-keterangan" placeholder="Keterangan">
+            <button type="submit" class="primary">Catat Masuk</button>
+          </form>
+          <table id="table-masuk" class="table">
+            <thead>
+              <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Supplier</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- BARANG KELUAR -->
+      <section id="view-keluar" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Barang Keluar</h2></div>
+          <form id="form-keluar" class="form-inline">
+            <select id="keluar-kode" required></select>
+            <input id="keluar-jumlah" type="number" min="1" value="1" required>
+            <input id="keluar-tujuan" placeholder="Tujuan">
+            <input id="keluar-tanggal" type="date" required>
+            <input id="keluar-keterangan" placeholder="Keterangan">
+            <button type="submit" class="primary">Catat Keluar</button>
+          </form>
+          <table id="table-keluar" class="table">
+            <thead>
+              <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Area/Tujuan</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- LAPORAN -->
+      <section id="view-laporan" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Laporan</h2></div>
+          <div class="filters">
+            <label>Dari <input id="lap-from" type="date"></label>
+            <label>Sampai <input id="lap-to" type="date"></label>
+            <button id="btn-filter-masuk">Filter Masuk</button>
+            <button id="btn-filter-keluar">Filter Keluar</button>
+            <button id="btn-laporan-stok">Lihat Stok</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah/Stok</th><th>Supplier/Area/Tujuan</th><th>Keterangan</th></tr>
+              </thead>
+              <tbody id="laporan-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <small>Inventaris • Flask + JSON</small>
+    </footer>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</body>
+</html>

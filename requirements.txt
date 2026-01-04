@@ -1,0 +1,779 @@
+from flask import Flask, request, jsonify, render_template
+from flask_cors import CORS
+import json, os
+
+app = Flask(__name__)
+CORS(app)
+
+DATA_FILE = "data/data_barang.json"
+
+def load_data():
+    if not os.path.exists(DATA_FILE):
+        return []
+    with open(DATA_FILE, "r") as f:
+        return json.load(f)
+
+def save_data(data):
+    with open(DATA_FILE, "w") as f:
+        json.dump(data, f, indent=2)
+
+# ✅ ROUTE UTAMA
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+# API BARANG
+@app.route("/api/barang", methods=["GET", "POST"])
+def barang():
+    data = load_data()
+    if request.method == "GET":
+        return jsonify(data)
+
+    new_item = request.json
+    data.append(new_item)
+    save_data(data)
+    return jsonify({"status": "success"})
+
+@app.route("/api/barang/<kode>", methods=["PUT", "DELETE"])
+def barang_detail(kode):
+    data = load_data()
+
+    if request.method == "DELETE":
+        data = [b for b in data if b["kode_barang"] != kode]
+        save_data(data)
+        return jsonify({"status": "deleted"})
+
+    payload = request.json
+    for b in data:
+        if b["kode_barang"] == kode:
+            b.update(payload)
+    save_data(data)
+    return jsonify({"status": "updated"})
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)
+
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Barang</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">INV</div>
+      <div class="brand-text">
+        <strong>Inventory</strong><span> Barang</span>
+      </div>
+    </div>
+
+    <div class="profile">
+      <div class="avatar">👤</div>
+      <div>
+        <div class="name">Admin Gilang</div>
+        <div class="role">Inventory Manager</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <button class="menu-item active" data-view="dashboard" type="button">Dashboard</button>
+      <button class="menu-item" data-view="barang" type="button">Manajemen Barang</button>
+      <button class="menu-item" data-view="masuk" type="button">Barang Masuk</button>
+      <button class="menu-item" data-view="keluar" type="button">Barang Keluar</button>
+      <button class="menu-item" data-view="laporan" type="button">Laporan</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <small>© 2025 Kelompok III</small>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOP BAR -->
+    <header class="top">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="top-right">
+        <input id="global-search" placeholder="Cari kode atau nama..." />
+        <button id="btn-add" type="button">+ Tambah</button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content">
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view">
+        <div class="row cards">
+          <div class="card">
+            <div class="card-title">Total Jenis Barang</div>
+            <div class="card-value" id="stat-total-jenis">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Total Stok</div>
+            <div class="card-value" id="stat-total-stok">0</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Stok Terbanyak</div>
+            <div class="card-value" id="stat-max-stok">-</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Stok Paling Sedikit</div>
+            <div class="card-value" id="stat-min-stok">-</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Peringatan Stok Menipis</h3>
+            <label>Threshold
+              <input id="low-threshold" type="number" value="5" min="0">
+            </label>
+          </div>
+          <ul id="low-stock-list" class="list"></ul>
+        </div>
+      </section>
+
+      <!-- BARANG -->
+      <section id="view-barang" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Data Barang</h2></div>
+
+          <div class="panel-body split">
+            <form id="form-add-barang" class="form">
+              <h4>Tambah Barang</h4>
+              <label>Kode <input id="add-kode" required></label>
+              <label>Nama <input id="add-nama" required></label>
+              <label>Kategori <input id="add-kategori"></label>
+              <label>Satuan <input id="add-satuan" required></label>
+              <label>Stok Awal <input id="add-stok" type="number" value="0" min="0"></label>
+              <div class="form-actions">
+                <button type="submit" class="primary">Simpan</button>
+                <button type="reset">Reset</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <div class="table-head">
+                <h4>Daftar Barang</h4>
+                <button id="refresh-barang" type="button">Refresh</button>
+              </div>
+              <table id="table-barang" class="table">
+                <thead>
+                  <tr>
+                    <th>Kode</th><th>Nama</th><th>Kategori</th>
+                    <th>Satuan</th><th>Stok</th><th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MASUK -->
+      <section id="view-masuk" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Barang Masuk</h2></div>
+          <form id="form-masuk" class="form-inline">
+            <select id="masuk-kode" required></select>
+            <input id="masuk-jumlah" type="number" min="1" value="1" required>
+            <input id="masuk-supplier" placeholder="Supplier">
+            <input id="masuk-tanggal" type="date" required>
+            <input id="masuk-keterangan" placeholder="Keterangan">
+            <button type="submit" class="primary">Catat Masuk</button>
+          </form>
+          <table id="table-masuk" class="table">
+            <thead>
+              <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Supplier</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- KELUAR -->
+      <section id="view-keluar" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Barang Keluar</h2></div>
+          <form id="form-keluar" class="form-inline">
+            <select id="keluar-kode" required></select>
+            <input id="keluar-jumlah" type="number" min="1" value="1" required>
+            <input id="keluar-tujuan" placeholder="Tujuan">
+            <input id="keluar-tanggal" type="date" required>
+            <input id="keluar-keterangan" placeholder="Keterangan">
+            <button type="submit" class="primary">Catat Keluar</button>
+          </form>
+          <table id="table-keluar" class="table">
+            <thead>
+              <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Tujuan</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- LAPORAN -->
+      <section id="view-laporan" class="view hidden">
+        <div class="panel">
+          <div class="panel-head"><h2>Laporan</h2></div>
+          <div class="filters">
+            <input id="lap-from" type="date">
+            <input id="lap-to" type="date">
+            <button id="btn-filter-masuk" type="button">Filter Masuk</button>
+            <button id="btn-filter-keluar" type="button">Filter Keluar</button>
+            <button id="btn-laporan-stok" type="button">Lihat Stok</button>
+          </div>
+          <div id="lap-result"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <small>Inventaris • Flask + JSON</small>
+    </footer>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</body>
+</html>
+
+const BASE_URL = "http://127.0.0.1:5000";
+
+async function api(path, options = {}) {
+  const res = await fetch(BASE_URL + path, {
+    headers: { "Content-Type": "application/json" },
+    ...options
+  });
+  if (!res.ok) throw new Error("API Error");
+  return res.json();
+}
+
+let BARANG = [];
+let BARANG_MASUK = [];
+let BARANG_KELUAR = [];
+
+// DOM ELEMENT
+let addKode, addNama, addKategori, addSatuan, addStok;
+let masukKode, masukJumlah, masukSupplier, masukTanggal, masukKeterangan;
+let keluarKode, keluarJumlah, keluarTujuan, keluarTanggal, keluarKeterangan;
+
+document.addEventListener("DOMContentLoaded", () => {
+  // init element
+  addKode = document.getElementById("add-kode");
+  addNama = document.getElementById("add-nama");
+  addKategori = document.getElementById("add-kategori");
+  addSatuan = document.getElementById("add-satuan");
+  addStok = document.getElementById("add-stok");
+
+  masukKode = document.getElementById("masuk-kode");
+  masukJumlah = document.getElementById("masuk-jumlah");
+  masukSupplier = document.getElementById("masuk-supplier");
+  masukTanggal = document.getElementById("masuk-tanggal");
+  masukKeterangan = document.getElementById("masuk-keterangan");
+
+  keluarKode = document.getElementById("keluar-kode");
+  keluarJumlah = document.getElementById("keluar-jumlah");
+  keluarTujuan = document.getElementById("keluar-tujuan");
+  keluarTanggal = document.getElementById("keluar-tanggal");
+  keluarKeterangan = document.getElementById("keluar-keterangan");
+
+  initMenu();
+  loadBarang();
+  initFormBarang();
+  initBarangMasuk();
+  initBarangKeluar();
+  initSearch();
+});
+
+/* MENU */
+function initMenu() {
+  document.querySelectorAll(".menu-item").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".menu-item").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      document.querySelectorAll(".view").forEach(v => v.classList.add("hidden"));
+      document.getElementById("view-" + btn.dataset.view).classList.remove("hidden");
+
+      document.getElementById("page-title").innerText = btn.innerText;
+    };
+  });
+}
+
+/* BARANG */
+async function loadBarang() {
+  BARANG = await api("/api/barang");
+  renderBarang();
+  renderSelectBarang();
+  renderDashboard();
+}
+
+function renderBarang() {
+  const tbody = document.querySelector("#table-barang tbody");
+  tbody.innerHTML = "";
+
+  BARANG.forEach(b => {
+    tbody.innerHTML += `
+      <tr>
+        <td>${b.kode_barang}</td>
+        <td>${b.nama_barang}</td>
+        <td>${b.kategori || "-"}</td>
+        <td>${b.satuan}</td>
+        <td>${b.stok}</td>
+        <td>
+          <button class="btn-delete" onclick="hapusBarang('${b.kode_barang}')">Hapus</button>
+        </td>
+      </tr>`;
+  });
+}
+
+function initFormBarang() {
+  document.getElementById("form-add-barang").onsubmit = async e => {
+    e.preventDefault();
+    await api("/api/barang", {
+      method: "POST",
+      body: JSON.stringify({
+        kode_barang: addKode.value,
+        nama_barang: addNama.value,
+        kategori: addKategori.value,
+        satuan: addSatuan.value,
+        stok: Number(addStok.value)
+      })
+    });
+    e.target.reset();
+    loadBarang();
+  };
+}
+
+async function hapusBarang(kode) {
+  if (!confirm("Hapus barang?")) return;
+  await api(`/api/barang/${kode}`, { method: "DELETE" });
+  loadBarang();
+}
+
+/* DASHBOARD */
+function renderDashboard() {
+  document.getElementById("stat-total-jenis").innerText = BARANG.length;
+  document.getElementById("stat-total-stok").innerText =
+    BARANG.reduce((a, b) => a + b.stok, 0);
+}
+
+/* SELECT */
+function renderSelectBarang() {
+  [masukKode, keluarKode].forEach(sel => {
+    sel.innerHTML = "";
+    BARANG.forEach(b => {
+      sel.innerHTML += `<option value="${b.kode_barang}">
+        ${b.kode_barang} - ${b.nama_barang}
+      </option>`;
+    });
+  });
+}
+
+/* SEARCH */
+function initSearch() {
+  document.getElementById("global-search").oninput = e => {
+    const q = e.target.value.toLowerCase();
+    renderBarang(BARANG.filter(b =>
+      b.kode_barang.toLowerCase().includes(q) ||
+      b.nama_barang.toLowerCase().includes(q)
+    ));
+  };
+}
+
+
+/* ===============================
+   INVENTORY WEB DASHBOARD STYLE
+================================ */
+
+/* ---------- ROOT ---------- */
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --accent: #0b66b2;
+  --danger: #ef4444;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+  --muted: #6b7280;
+  --sidebar: #1f2937;
+  --sidebar-2: #e61638;
+  --radius: 8px;
+  --shadow: 0 4px 16px rgba(36, 25, 85, 0.06);
+
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- RESET ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #0f172a;
+}
+
+/* ===============================
+   LAYOUT
+================================ */
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ===============================
+   SIDEBAR
+================================ */
+.sidebar {
+  width: 260px;
+  background: linear-gradient(180deg, var(--sidebar), var(--sidebar-2));
+  color: #e6eef8;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.logo {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.brand-text strong {
+  display: block;
+  font-size: 15px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  margin-bottom: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #0ea5e9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.role {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.menu-item {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.menu-item:hover,
+.menu-item.active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ===============================
+   MAIN AREA
+================================ */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 22px;
+  border-bottom: 1px solid #e6eef8;
+  background: linear-gradient(90deg, #ffffff, #fbfdff);
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.top-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.top-right input {
+  padding: 8px 10px;
+  width: 220px;
+  border-radius: 6px;
+  border: 1px solid #e6eef8;
+}
+
+.top-right button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ===============================
+   CONTENT
+================================ */
+.content {
+  padding: 18px;
+}
+
+/* ---------- DASHBOARD CARDS ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.card {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.card-title {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card-value {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* ===============================
+   PANEL
+================================ */
+.panel {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.panel-body.split {
+  display: flex;
+  gap: 18px;
+}
+
+/* ---------- FORM ---------- */
+.form {
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form label {
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+
+.form input,
+.form select {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #e6eef8;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.primary {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ===============================
+   TABLE
+================================ */
+.table-wrap {
+  flex: 1;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table thead th {
+  background: #f1f5f9;
+  padding: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.table tbody td {
+  background: white;
+  padding: 10px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* ---------- BUTTONS ---------- */
+.btn-edit {
+  background: var(--warning);
+  color: #1f2937;
+}
+
+.btn-delete {
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn-view {
+  background: var(--info);
+  color: #fff;
+}
+
+.table button {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+}
+
+/* ===============================
+   FOOTER
+================================ */
+.footer {
+  padding: 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid #eef2ff;
+}
+
+/* ===============================
+   RESPONSIVE
+================================ */
+@media (max-width: 1000px) {
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .panel-body.split {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    display: none;
+  }
+}
+.view {
+  display: block;
+}
+
+.view.hidden {
+  display: none;
+}
+.form-inline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.form-inline input,
+.form-inline select {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #e6eef8;
+}
+
+
